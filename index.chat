@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chat App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111">
+<style>
+body {
+  margin:0;
+  font-family: Arial, sans-serif;
+  background:#111;
+  color:#eee;
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+}
+header {
+  display:flex;
+  gap:6px;
+  padding:8px;
+  background:#000;
+}
+input {
+  flex:1;
+  padding:8px;
+  background:#222;
+  border:none;
+  color:#eee;
+}
+button {
+  padding:8px 12px;
+  background:#444;
+  border:none;
+  color:#eee;
+}
+#messages {
+  flex:1;
+  list-style:none;
+  padding:10px;
+  overflow-y:auto;
+}
+form {
+  display:flex;
+  border-top:1px solid #333;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <input id="name" placeholder="Name">
+  <input id="room" placeholder="Room">
+  <button onclick="join()">Join</button>
+</header>
+
+<ul id="messages"></ul>
+
+<form onsubmit="send(event)">
+  <input id="text" placeholder="Message">
+  <button>Send</button>
+</form>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+
+let name = "Anon";
+let room = "Lobby";
+const messages = document.getElementById("messages");
+const channel = new BroadcastChannel("chat-app");
+
+function join() {
+  name = document.getElementById("name").value || "Anon";
+  room = document.getElementById("room").value || "Lobby";
+  messages.innerHTML = "";
+  load();
+}
+
+function send(e) {
+  e.preventDefault();
+  const text = document.getElementById("text").value;
+  if (!text) return;
+  const msg = {name, room, text};
+  show(msg);
+  save(msg);
+  channel.postMessage(msg);
+  document.getElementById("text").value = "";
+}
+
+channel.onmessage = e => {
+  if (e.data.room === room) {
+    show(e.data);
+    save(e.data);
+  }
+};
+
+function show(m) {
+  const li = document.createElement("li");
+  li.textContent = m.name + ": " + m.text;
+  messages.appendChild(li);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function save(m) {
+  const key = "chat_"+room;
+  const h = JSON.parse(localStorage.getItem(key) || "[]");
+  h.push(m);
+  localStorage.setItem(key, JSON.stringify(h));
+}
+
+function load() {
+  const h = JSON.parse(localStorage.getItem("chat_"+room) || "[]");
+  h.forEach(show);
+}
+</script>
+
+</body>
+</html>
